@@ -113,8 +113,24 @@ const CHARS: &[char] = &[
     'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 ];
 
-pub const RENDEZVOUS_SERVERS: &[&str] = &["rs-ny.rustdesk.com"];
-pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";
+// Default server settings for this outgoing-only Android edition.
+pub const DEFAULT_RENDEZVOUS_SERVER: &str = "211.149.129.136:21116";
+pub const DEFAULT_RELAY_SERVER: &str = "211.149.129.136:21117";
+pub const DEFAULT_KEY: &str = "XElSt+YTQN3l0dpE0J1iHfVNrG6vnb7JuF5dxR04wdE=";
+
+pub const RENDEZVOUS_SERVERS: &[&str] = &[DEFAULT_RENDEZVOUS_SERVER];
+pub const RS_PUB_KEY: &str = DEFAULT_KEY;
+
+/// Built-in values for the three server settings. They are used both as the
+/// initial values shown in the UI and as fallbacks when no user value exists.
+pub fn default_option(k: &str) -> Option<&'static str> {
+    match k {
+        "custom-rendezvous-server" => Some(DEFAULT_RENDEZVOUS_SERVER),
+        keys::OPTION_RELAY_SERVER => Some(DEFAULT_RELAY_SERVER),
+        "key" => Some(DEFAULT_KEY),
+        _ => None,
+    }
+}
 
 pub const RENDEZVOUS_PORT: i32 = 21116;
 pub const RELAY_PORT: i32 = 21117;
@@ -1380,6 +1396,13 @@ impl Config {
 
     pub fn get_options() -> HashMap<String, String> {
         let mut res = DEFAULT_SETTINGS.read().unwrap().clone();
+        for (k, v) in [
+            ("custom-rendezvous-server", DEFAULT_RENDEZVOUS_SERVER),
+            (keys::OPTION_RELAY_SERVER, DEFAULT_RELAY_SERVER),
+            ("key", DEFAULT_KEY),
+        ] {
+            res.entry(k.to_owned()).or_insert_with(|| v.to_owned());
+        }
         res.extend(CONFIG2.read().unwrap().options.clone());
         res.extend(OVERWRITE_SETTINGS.read().unwrap().clone());
         res
@@ -1415,13 +1438,19 @@ impl Config {
     }
 
     pub fn get_option(k: &str) -> String {
-        get_or(
+        let mut value = get_or(
             &OVERWRITE_SETTINGS,
             &CONFIG2.read().unwrap().options,
             &DEFAULT_SETTINGS,
             k,
         )
-        .unwrap_or_default()
+        .unwrap_or_default();
+        if value.is_empty() {
+            if let Some(default) = default_option(k) {
+                value = default.to_owned();
+            }
+        }
+        value
     }
 
     pub fn get_bool_option(k: &str) -> bool {

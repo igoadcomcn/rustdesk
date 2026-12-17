@@ -1,0 +1,20 @@
+name: Flutter Nightly Build
+
+on:
+  schedule:
+    # schedule build every night
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-flutter-nightly-build:
+    # The reusable flutter-build.yml contains jobs that declare contents: write.
+    # A fork's default token is read-only, so grant the required scope here or
+    # the workflow fails validation before any job starts.
+    permissions:
+      contents: write
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: "nightly"

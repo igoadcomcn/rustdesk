@@ -1609,17 +1609,17 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Check JNI natives are in ffi.FFI
-        # Custom clients rename com.carriez.flutter_hbb; only ffi.FFI keeps its name.
+      - name: Check JNI natives are in com.goad.rd.bridge.GoadNative
+        # This edition renames the app classes and the JNI bridge object.
         shell: bash
         run: |
           bad=0
-          grep -rnE --include='*.rs' 'fn Java_' src libs | grep -v 'fn Java_ffi_FFI_' && bad=1
+          grep -rnE --include='*.rs' 'fn Java_' src libs | grep -v 'fn Java_com_goad_rd_bridge_GoadNative_' && bad=1
           grep -rl --include='*.kt' 'external fun' flutter/android \
-            | grep -vx 'flutter/android/app/src/main/kotlin/ffi.kt' && bad=1
+            | grep -vx 'flutter/android/app/src/main/kotlin/com/goad/rd/bridge/GoadNative.kt' && bad=1
           grep -rn --include='*.rs' 'com/carriez' src libs && bad=1
           if [ "$bad" = 1 ]; then
-            echo "::error::Declare Android natives in ffi.FFI, export them as Java_ffi_FFI_*, and do not look up app classes by name (see AGENTS.md)"
+            echo "::error::Declare Android natives in com.goad.rd.bridge.GoadNative, export them as Java_com_goad_rd_bridge_GoadNative_*, and do not look up app classes by name"
             exit 1
           fi
 
